@@ -1,33 +1,41 @@
-import http from "http";
+import express from "express";
+import { createServer } from "http";
+import { Server } from "socket.io";
+import { engine } from "express-handlebars";
 
-const PORT = 8080;
+import productsRouter from "./routes/products.router.js";
+import cartsRouter from "./routes/carts.router.js";
+import viewsRouter from "./routes/views.router.js";
 
-// Datos "falsos" para probar
-let products = [
-  { id: 1, title: "Producto 1", price: 100 },
-  { id: 2, title: "Producto 2", price: 200 }
-];
+const app = express();
+const httpServer = createServer(app);
+const io = new Server(httpServer);
 
-const server = http.createServer((req, res) => {
-  if (req.url === "/api/products" && req.method === "GET") {
-    res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify(products));
-  } else if (req.url.startsWith("/api/products/") && req.method === "GET") {
-    const id = parseInt(req.url.split("/")[3]);
-    const product = products.find(p => p.id === id);
-    if (product) {
-      res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify(product));
-    } else {
-      res.writeHead(404, { "Content-Type": "text/plain" });
-      res.end("Producto no encontrado");
-    }
-  } else {
-    res.writeHead(404, { "Content-Type": "text/plain" });
-    res.end("Ruta no encontrada");
-  }
+app.engine("handlebars", engine());
+app.set("view engine", "handlebars");
+app.set("views", "./src/views");
+
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use(express.static("./src/public"));
+
+app.use("/api/products", productsRouter);
+app.use("/api/carts", cartsRouter);
+app.use("/", viewsRouter);
+
+// SOCKETS
+io.on("connection", socket => {
+    console.log("Cliente conectado");
+
+    socket.on("newProduct", product => {
+        io.emit("productAdded", product);
+    });
+
+    socket.on("deleteProduct", id => {
+        io.emit("productDeleted", id);
+    });
 });
 
-server.listen(PORT, () => {
-  console.log(`Servidor escuchando en puerto ${PORT}`);
+httpServer.listen(8080, () => {
+    console.log("Servidor corriendo en puerto 8080");
 });

@@ -1,0 +1,12 @@
+<h1>{{title}}</h1>
+<p>Precio: ${{price}}</p>
+<p>Categoría: {{category}}</p>
+<button onclick="addToCart({{id}})">Agregar al carrito</button>
+
+<script>
+function addToCart(pid){
+    fetch(`/api/carts/1/products/${pid}`, { method: "POST" })
+        .then(res=>res.json())
+        .then(console.log);
+}
+</script>

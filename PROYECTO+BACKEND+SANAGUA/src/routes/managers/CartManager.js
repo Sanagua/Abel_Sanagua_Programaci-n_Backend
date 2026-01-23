@@ -7,9 +7,7 @@ export default class CartManager {
     }
 
     init() {
-        if (!fs.existsSync(this.path)) {
-            fs.writeFileSync(this.path, JSON.stringify([]));
-        }
+        if (!fs.existsSync(this.path)) fs.writeFileSync(this.path, JSON.stringify([]));
     }
 
     async getCarts() {
@@ -24,13 +22,9 @@ export default class CartManager {
 
     async createCart() {
         const carts = await this.getCarts();
-        const newId = carts.length > 0
-            ? carts[carts.length - 1].id + 1
-            : 1;
-
+        const newId = carts.length > 0 ? carts[carts.length - 1].id + 1 : 1;
         const newCart = { id: newId, products: [] };
         carts.push(newCart);
-
         await fs.promises.writeFile(this.path, JSON.stringify(carts, null, 2));
         return newCart;
     }
@@ -38,16 +32,11 @@ export default class CartManager {
     async addProductToCart(cid, pid) {
         const carts = await this.getCarts();
         const cart = carts.find(c => c.id === cid);
-
         if (!cart) return null;
 
         const productIndex = cart.products.findIndex(p => p.product === pid);
-
-        if (productIndex !== -1) {
-            cart.products[productIndex].quantity++;
-        } else {
-            cart.products.push({ product: pid, quantity: 1 });
-        }
+        if (productIndex !== -1) cart.products[productIndex].quantity++;
+        else cart.products.push({ product: pid, quantity: 1 });
 
         await fs.promises.writeFile(this.path, JSON.stringify(carts, null, 2));
         return cart;
